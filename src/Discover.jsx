@@ -42,7 +42,7 @@ export function Discover({ saved = false, onOpen }) {
         {loading ? <Loading/> : error ? <Empty title="We couldn’t load the dogs." action={<Button onClick={()=>setFilters({...filters})}>Try again</Button>}>{error}</Empty> : dogs.length ? <div className="dog-grid">{dogs.map(dog=><DogCard key={dog.id} dog={dog} onOpen={onOpen}/>)}</div> : <Empty title={saved?'Your next favorite is out there.':'No little faces here just yet.'} action={saved?<a className="button" href="#/">Discover dogs <ArrowRight size={17}/></a>:<Button onClick={()=>setFilters(initialFilters)}>Clear filters</Button>}>{saved?'Tap the heart on any dog to save them here.':'Try another location or a few fewer filters. Your friend might be just around the corner.'}</Empty>}
       </>}
     </section>
-    {!saved && <section className="journey-banner wrap"><div className="journey-icon"><PawPrint size={46}/></div><div><div className="eyebrow">THERE’S A HOME FOR EVERY HEART</div><h2>A new beginning starts with you.</h2><p>Helping a dog find their people? Share their story with our community.</p></div><a href="#/profile" className="button light">List a dog <ArrowUpRight size={18}/></a></section>}
+    {!saved && <section className="journey-banner wrap"><div className="journey-icon"><PawPrint size={46}/></div><div><div className="eyebrow">THERE’S A HOME FOR EVERY HEART</div><h2>A new beginning starts with you.</h2><p>Helping a dog find their people? Share their story with our community.</p></div><a href="#/adoptions/listings" className="button light">List a dog <ArrowUpRight size={18}/></a></section>}
     <div className="demo-banner wrap">You’re exploring a demo. All listings and rescue profiles are sample data.</div>
   </>;
 }

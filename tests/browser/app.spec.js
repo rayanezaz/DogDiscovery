@@ -69,8 +69,8 @@ test('adopter saves, applies, messages; rescue replies and accepts the adoption'
   await owner.getByLabel('Your message').fill('Yes, Maple loves a long walk and a nap afterward.');
   await owner.getByRole('button',{name:'Send message',exact:true}).click();
   await expect(page.locator('.message-feed')).toContainText('Maple loves a long walk',{timeout:12000});
-  await owner.getByRole('link',{name:'My account'}).click();
-  await owner.getByRole('button',{name:/Adoption requests/}).click();
+  await owner.getByRole('link',{name:'Adoptions',exact:true}).click();
+  await owner.getByRole('link',{name:/Adoption requests/}).click();
   await expect(owner.getByRole('region',{name:'Requests for Maple'})).toBeVisible();
   await owner.getByRole('button',{name:/Past applications/}).click();
   await expect(owner.getByText('No applications in this view.')).toBeVisible();
@@ -79,8 +79,8 @@ test('adopter saves, applies, messages; rescue replies and accepts the adoption'
   await owner.getByLabel('Your message about Maple').fill('Let’s arrange a meeting this weekend.');
   await owner.getByRole('dialog').getByRole('button',{name:'Send message'}).click();
   await expect(owner.locator('.message-feed')).toContainText('Let’s arrange a meeting this weekend.');
-  await owner.getByRole('link',{name:'My account'}).click();
-  await owner.getByRole('button',{name:/Adoption requests/}).click();
+  await owner.getByRole('link',{name:'Adoptions',exact:true}).click();
+  await owner.getByRole('link',{name:/Adoption requests/}).click();
   await owner.getByRole('button',{name:'Accept adoption'}).click();
   await owner.getByRole('button',{name:'Confirm adoption'}).click();
   await expect(owner.locator('.application')).toContainText('Accepted');
@@ -91,7 +91,7 @@ test('adopter saves, applies, messages; rescue replies and accepts the adoption'
 
 test('create, edit, pause, and delete a listing with a real photo upload',async({page})=>{
   await page.goto('/');await signIn(page,'rescue@dogdiscovery.demo');
-  await page.getByRole('link',{name:'My account'}).click();
+  await page.getByRole('link',{name:'Adoptions',exact:true}).click();
   await page.getByRole('button',{name:'List a dog',exact:true}).click();
   const photo=await sharp({create:{width:240,height:200,channels:3,background:'#a4b78c'}}).png().toBuffer();
   await page.locator('input[type=file]').setInputFiles({name:'test-dog.png',mimeType:'image/png',buffer:photo});
@@ -169,4 +169,21 @@ test('message previews and drafts survive thread switches and automatic refresh'
   await page.getByRole('button',{name:'Send message',exact:true}).click();
   await expect(page.locator('.message-feed')).toContainText('My unsent question');
   await expect(page.getByLabel('Your message')).toHaveValue('');
+});
+
+test('adoptions has its own navigation and routes while account shows profile settings',async({page})=>{
+  await page.goto('/');await signIn(page);
+  await page.getByRole('link',{name:'My account'}).click();
+  await expect(page.getByRole('button',{name:'Save profile'})).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Adoption sections'})).toHaveCount(0);
+  await page.getByRole('link',{name:'Adoptions',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Listings & adoptions.'})).toBeVisible();
+  await page.getByRole('link',{name:/Adoption requests/}).click();
+  await expect(page).toHaveURL(/#\/adoptions\/applications$/);
+  await page.reload();
+  await expect(page.getByRole('region',{name:'Adoption dashboard'})).toBeVisible();
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:'Toggle navigation'}).click();
+  await expect(page.getByRole('link',{name:'Adoptions',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });

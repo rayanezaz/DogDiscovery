@@ -13,7 +13,7 @@ export function DogDetail({ dogId,onClose,onEdit }) {
     e.preventDefault(); if(!requireUser()) return;
     const content = new FormData(e.currentTarget).get('content'); setBusy(true);setError('');
     try {
-      if(mode==='apply') { await api(`/dogs/${dogId}/adoptions`,{method:'POST',body:{note:content}}); notify('Your introduction is on its way. Track it in your profile.'); refresh();setMode(null); }
+      if(mode==='apply') { await api(`/dogs/${dogId}/adoptions`,{method:'POST',body:{note:content}}); notify('Your introduction is on its way. Track it under Adoptions → Adoption requests.'); refresh();setMode(null); }
       else { const result=await api('/conversations',{method:'POST',body:{dog_id:dogId,body:content}});onClose();location.hash=`/messages/${result.conversation.id}`;notify('Message sent. A new connection begins!'); }
     } catch(e) {setError(e.message);} finally{setBusy(false);}
   }

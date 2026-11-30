@@ -158,3 +158,15 @@ button:focus-visible,a:focus-visible{outline:3px solid #476635;outline-offset:3p
 .conversation-empty{font-size:14px;line-height:1.7;color:var(--muted);text-align:center;margin:auto}
 .conversation>.loading{flex:1}.message-feed{overflow-anchor:none}
 @media(max-width:640px){.message-sync-error{flex-wrap:wrap}.conversation-list time{font-size:12px}}
+
+.account-tabs a{padding:15px 0;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0;min-height:48px}
+.account-tabs a.active{color:#37562d;border-color:#708b54;font-weight:600}
+.profile-settings-page .settings-form{margin-top:32px}
+.adoptions-page>.section-heading h1{font-size:34px;letter-spacing:-1.3px;line-height:1.3;margin-top:10px}
+@media(min-width:641px) and (max-width:1100px){.site-header .brand{font-size:18px}.site-header .header-inner{gap:12px}.site-header nav{gap:12px}.site-header nav a{font-size:12px}.site-header nav button{display:none}.site-header .account-button{font-size:12px}.site-header .brand small{letter-spacing:.8px}}
+@media(max-width:640px){.adoptions-page>.section-heading h1{font-size:28px}.account-tabs a{font-size:14px}}
+@media(min-width:641px) and (max-width:900px){
+  .site-header{height:78px}.header-inner{position:relative}.site-header .brand{margin-right:auto}
+  .menu-toggle{display:flex;order:3}.site-header nav{display:none;position:absolute;left:0;right:0;top:78px;margin:0;padding:16px 30px;background:#fafbf6;box-shadow:0 12px 15px #2c422019;z-index:10;border-bottom:1px solid var(--line)}
+  .site-header nav.open{display:flex;flex-wrap:wrap;gap:12px 24px}.site-header nav a,.site-header nav button{display:flex;font-size:14px}
+}

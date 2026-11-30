@@ -5,25 +5,26 @@ import { api } from './api';
 import { useStore } from './store';
 import { Button, DogCard, Empty, Loading, Field, ImageUpload, Photo, Modal } from './components';
 
-export function Profile({ onOpen,onEdit,onCreate }) {
+export function Profile({ onOpen,onEdit,onCreate, workspace = false, section = 'listings' }) {
   const { user,setUser,ready,version,refresh,notify,setAuthOpen,signOut }=useStore();
-  const [tab,setTab]=useState('listings'); const [dogs,setDogs]=useState([]);const [applications,setApplications]=useState([]);
+  const tab=workspace?(section==='applications'?'applications':'listings'):'settings'; const [dogs,setDogs]=useState([]);const [applications,setApplications]=useState([]);
   const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
   const [avatar,setAvatar]=useState([]); const [remove,setRemove]=useState(null); const [confirmAccept,setConfirmAccept]=useState(null);
   useEffect(()=>{setAvatar(user?.avatar?[user.avatar]:[]);},[user]);
   useEffect(()=>{
-    if(!user){setLoading(false);return;}
+    if(!user || !workspace){setLoading(false);return;}
     let active=true; setLoading(true);setError('');
     Promise.all([api('/dogs?mine=true'),api('/adoptions')]).then(([d,a])=>{if(active){setDogs(d.dogs);setApplications(a.adoptions);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
-  },[user,version]);
+  },[user,version,workspace]);
   if(!ready) return <Loading/>;
-  if(!user) return <main className="wrap account-page"><Empty title="Make yourself at home." action={<Button onClick={()=>setAuthOpen(true)}>Sign in or create an account <ArrowUpRight size={17}/></Button>}>Manage your listings, follow your adoption journey, and tell us a little about yourself.</Empty></main>;
+  if(!user) return <main className="wrap account-page"><Empty title="Make yourself at home." action={<Button onClick={()=>setAuthOpen(true)}>Sign in or create an account <ArrowUpRight size={17}/></Button>}>{workspace?'Sign in to manage listings and follow your adoption requests.':'Sign in to update your photo, location, and profile.'}</Empty></main>;
   async function decide(id,status){setBusy(true);try{await api(`/adoptions/${id}`,{method:'PATCH',body:{status}});refresh();setConfirmAccept(null);notify(status==='accepted'?'A forever home, found. The listing and applications are updated.':'Application updated.');return true;}catch(e){notify(e.message,true);}finally{setBusy(false);}}
   async function deleteDog(){setBusy(true);try{await api(`/dogs/${remove.id}`,{method:'DELETE'});refresh();setRemove(null);notify('Listing deleted.');}catch(e){notify(e.message,true);}finally{setBusy(false);}}
   async function updateProfile(e){e.preventDefault();setBusy(true);setError('');try{const body={...Object.fromEntries(new FormData(e.currentTarget)),avatar:avatar[0]||null};const data=await api('/profile',{method:'PATCH',body});setUser(data.user);refresh();notify('Your profile is looking good.');}catch(e){setError(e.message);}finally{setBusy(false);}}
-  return <main className="wrap account-page"><div className="profile-heading"><div className="avatar">{user.avatar?<Photo src={user.avatar} alt={user.name}/>:user.name.slice(0,1)}</div><div><div className="eyebrow">YOUR LITTLE CORNER</div><h1>Hello, {user.name.split(' ')[0]}.</h1><p><MapPin size={15}/>{user.location || 'A dog person, somewhere wonderful'}</p></div><button className="text-link signout" onClick={signOut}><LogOut size={16}/> Sign out</button></div>
-    <div className="account-tabs">{[['listings','My listings'],['applications','Adoption requests'],['settings','My profile']].map(([key,label])=><button key={key} onClick={()=>{setTab(key);setError('');}} className={tab===key?'active':''}>{label}{key==='applications' && applications.filter(x=>x.status==='pending').length>0 && <b>{applications.filter(x=>x.status==='pending').length}</b>}</button>)}</div>
+  return <main className={`wrap account-page ${workspace?'adoptions-page':'profile-settings-page'}`}>{workspace?<div className="section-heading"><div><div className="eyebrow">THE NEXT CHAPTER</div><h1>Listings &amp; adoptions.</h1><p>Manage your dogs and follow every adoption request in one place.</p></div></div>:<div className="profile-heading"><div className="avatar">{user.avatar?<Photo src={user.avatar} alt={user.name}/>:user.name.slice(0,1)}</div><div><div className="eyebrow">YOUR LITTLE CORNER</div><h1>Hello, {user.name.split(' ')[0]}.</h1><p><MapPin size={15}/>{user.location || 'A dog person, somewhere wonderful'}</p></div><button className="text-link signout" onClick={signOut}><LogOut size={16}/> Sign out</button></div>}
+    {workspace && <nav className="account-tabs" aria-label="Adoption sections">{[['listings','My listings'],['applications','Adoption requests']].map(([key,label])=><a key={key} href={`#/adoptions/${key}`} aria-current={tab===key?'page':undefined} className={tab===key?'active':''}>{label}{key==='applications' && applications.filter(x=>x.status==='pending').length>0 && <b>{applications.filter(x=>x.status==='pending').length}</b>}</a>)}</nav>}
+
     {error && <p role="alert" className="form-error">{error}</p>}
     {tab==='listings' && <><div className="page-subheading"><div><h2>Good dogs. Great stories.</h2><p>Keep your listings up to date and help the right people find them.</p></div><Button onClick={onCreate}><Plus size={17}/> List a dog</Button></div>{loading?<Loading/>:dogs.length?<div className="dog-grid">{dogs.map(dog=><div key={dog.id}><DogCard dog={dog} onOpen={onOpen} onEdit={dog.status==='adopted'?undefined:onEdit}/>{dog.status!=='adopted' && <button className="delete-link" onClick={()=>setRemove(dog)}><Trash2 size={13}/> Delete listing</button>}</div>)}</div>:<Empty title="A new beginning starts with a story." action={<Button onClick={onCreate}><Plus size={17}/> Create your first listing</Button>}>Add photos, share their personality, and help a dog find their people.</Empty>}</>}
     {tab==='applications' && (loading?<Loading/>:<AdoptionDashboard applications={applications} dogs={dogs} user={user} onOpen={onOpen} onAccept={setConfirmAccept} onDecide={decide} busy={busy} notify={notify}/>)}
