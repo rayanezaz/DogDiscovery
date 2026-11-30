@@ -92,6 +92,7 @@ export async function createApp({ database = process.env.DATABASE_URL, uploads =
   app.get('/api/adoptions',requireAuth,async (req,res) => res.json({ adoptions: (await services.applications(req.user)) }));
   app.post('/api/dogs/:id/adoptions',requireAuth,async (req,res) => res.status(201).json({ adoption: (await services.apply(id(req.params.id),req.user,text(req.body.note,'Introduction',20,2000))) }));
   app.patch('/api/adoptions/:id',requireAuth,async (req,res) => res.json({ adoption: (await services.decide(id(req.params.id),req.user,choice(req.body.status,['accepted','rejected','withdrawn'],'application status'))) }));
+  app.post('/api/adoptions/:id/conversation',requireAuth,async (req,res) => res.status(201).json({ conversation: await services.applicationConversation(id(req.params.id),req.user,text(req.body.body,'Message',1,2000)) }));
   app.get('/api/conversations',requireAuth,async (req,res) => res.json({ conversations: (await services.conversations(req.user)) }));
   app.post('/api/conversations',requireAuth,async (req,res) => res.status(201).json({ conversation: (await services.startConversation(id(req.body.dog_id),req.user,text(req.body.body,'Message',1,2000))) }));
   app.get('/api/conversations/:id/messages',requireAuth,async (req,res) => {

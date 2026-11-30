@@ -125,3 +125,22 @@ button:focus-visible,a:focus-visible{outline:3px solid #476635;outline-offset:3p
   .journey-banner{margin-inline:20px}.toast{font-size:14px}.toast button{min-width:44px;min-height:44px}
 }
 @media(max-width:480px){.dog-grid{grid-template-columns:1fr}.hero .eyebrow{font-size:10px;letter-spacing:.8px}}
+
+.adoption-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.adoption-summary>div{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:20px}
+.adoption-summary strong{font-family:'Manrope',sans-serif;font-size:30px;color:var(--green)}
+.adoption-summary span{font-size:14px;color:var(--muted);line-height:1.6}
+.adoption-views,.adoption-filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.adoption-views button,.adoption-filters button{min-height:44px;padding:10px 14px;border:1px solid #a6b49b;border-radius:7px;font-size:14px;background:#fff}
+.adoption-views button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.adoption-filters button[aria-pressed=true]{background:#e6ecd8;border-color:#7a9068;font-weight:600}
+.adoption-views span,.adoption-filters span{margin-left:7px;font-weight:600}
+.adoption-count{font-size:13px;color:var(--muted);margin-bottom:20px}
+.adoption-group{margin-bottom:30px}.adoption-group-heading{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.adoption-group-heading h3{font-size:22px;overflow-wrap:anywhere}.adoption-group-heading span{font-size:13px;color:var(--muted);white-space:nowrap}
+.application .application-next{color:#405637;margin-block:12px}
+.application-introduction{margin-top:14px;border-block:1px solid var(--line);padding:4px 0}
+.application-introduction summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px;font-weight:600}
+.application-introduction summary:focus-visible{outline:3px solid #476635;outline-offset:3px}
+@media(max-width:850px){.adoption-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.adoption-summary{gap:10px}.adoption-summary>div{padding:14px}.adoption-summary strong{font-size:26px}.adoption-summary span{font-size:13px}.adoption-views button{flex:1}.adoption-filters{gap:8px}}

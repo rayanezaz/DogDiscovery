@@ -99,6 +99,17 @@ export function createServices(repo) {
         FROM adoptions a JOIN dogs d ON d.id=a.dog_id JOIN users u ON u.id=a.applicant_id
         WHERE a.applicant_id=? OR d.owner_id=? ORDER BY a.id DESC`,user.id,user.id));
     },
+    async applicationConversation(id, user, body) {
+      return repo.transaction(async () => {
+        const application = await repo.get('SELECT a.*,d.owner_id FROM adoptions a JOIN dogs d ON d.id=a.dog_id WHERE a.id=?',id);
+        if (!application) throw new HttpError(404, 'Application not found.');
+        if (application.owner_id !== user.id && application.applicant_id !== user.id) throw new HttpError(403, 'You cannot message about this application.');
+        await repo.run('INSERT INTO conversations(dog_id,member_id) VALUES (?,?) ON CONFLICT (dog_id,member_id) DO NOTHING',application.dog_id,application.applicant_id);
+        const conversation = await repo.get('SELECT id FROM conversations WHERE dog_id=? AND member_id=?',application.dog_id,application.applicant_id);
+        await repo.run('INSERT INTO messages(conversation_id,sender_id,body) VALUES (?,?,?)',conversation.id,user.id,body);
+        return conversation;
+      });
+    },
     async startConversation(id, user, body) {
       const row = (await dog(id));
       if (row.owner_id === user.id) throw new HttpError(400, 'You cannot message yourself.');

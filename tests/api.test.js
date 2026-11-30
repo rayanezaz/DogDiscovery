@@ -182,3 +182,23 @@ test('Supabase Storage receives normalized photos under the verified user UUID',
     assert.equal(auth.uploads.at(-1).userId,identity.id);assert.ok(auth.uploads.at(-1).size>0);
   } finally {await new Promise(resolve=>listener.close(resolve));await secondary.repo.close();}
 });
+
+test('application messaging is private and reuses the owner/applicant conversation',async()=>{
+  const owner=await login('rescue@dogdiscovery.demo');
+  const ownerId=(await request('/api/auth/me',{cookie:owner})).data.user.id;
+  const applicant=await request('/api/auth/register',{method:'POST',body:{name:'Dashboard Adopter',email:'dashboard@example.com',password:'long-password'}});
+  const stranger=await login();
+  const dog=await repo.get("SELECT id FROM dogs WHERE owner_id=? AND status='available' LIMIT 1",ownerId);
+  const application=await repo.run('INSERT INTO adoptions(dog_id,applicant_id,note) VALUES (?,?,?)',dog.id,applicant.data.user.id,'A caring home with lots of room and time for a dog.');
+  const path=`/api/adoptions/${application.insertId}/conversation`;
+  assert.equal((await request(path,{method:'POST',body:{body:'Hello'}})).status,401);
+  assert.equal((await request(path,{method:'POST',cookie:stranger,body:{body:'Hello'}})).status,403);
+  assert.equal((await request(path,{method:'POST',cookie:owner,body:{body:'   '}})).status,400);
+  const started=await request(path,{method:'POST',cookie:owner,body:{body:'Would you like to meet?'}});
+  assert.equal(started.status,201);
+  const reply=await request(path,{method:'POST',cookie:applicant.cookie,body:{body:'Yes, this weekend works.'}});
+  assert.equal(reply.status,201);assert.equal(reply.data.conversation.id,started.data.conversation.id);
+  const messages=await request(`/api/conversations/${started.data.conversation.id}/messages`,{cookie:applicant.cookie});
+  assert.equal(messages.data.messages.length,2);
+  assert.equal((await request(`/api/conversations/${started.data.conversation.id}/messages`,{cookie:stranger})).status,404);
+});
