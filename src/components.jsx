@@ -9,7 +9,7 @@ export function Photo({ src, alt, ...props }) {
   useEffect(() => setFailed(false),[src]);
   return failed || !src ? <div className={`photo-placeholder ${props.className || ''}`} role="img" aria-label={alt}><PawPrint size={48}/><span>{alt}</span></div> : <img src={src} alt={alt} onError={() => setFailed(true)} {...props}/>;
 }
-export function Button({ children, loading, className = '', ...props }) { return <button className={`button ${className}`} disabled={loading || props.disabled} {...props}>{loading && <LoaderCircle size={17} className="spin"/>}{children}</button>; }
+export function Button({ children, loading, className = '', ...props }) { return <button className={`button ${className}`} {...props} disabled={Boolean(loading || props.disabled)} aria-busy={loading || undefined}>{loading && <LoaderCircle size={17} className="spin"/>}{children}</button>; }
 export function Field({ label, children, ...props }) { return <label className="field"><span>{label}</span>{children || <input {...props}/>}</label>; }
 export function Empty({ title, children, action }) { return <div className="empty"><div className="empty-icon"><PawPrint size={30}/></div><h2>{title}</h2><p>{children}</p>{action}</div>; }
 export function Loading() { return <div className="loading" role="status"><LoaderCircle className="spin"/> Finding the good stuff…</div>; }
@@ -31,7 +31,7 @@ export function DogCard({ dog, onOpen, onEdit }) {
   const saved = favorites.includes(dog.id);
   return <article className="dog-card">
     <div className="dog-photo"><button className="photo-link" onClick={() => onOpen(dog.id)} aria-label={`Meet ${dog.name}`}><Photo src={dog.images[0]} alt={dog.name} loading="lazy"/></button>
-      <span className={`photo-tag ${dog.status !== 'available' ? 'muted' : ''}`}>{dog.status === 'available' ? dog.age_months < 12 ? 'Puppy love' : dog.age_months >= 84 ? 'Golden years' : 'Ready for love' : dog.status}</span>
+      <span className={`photo-tag ${dog.status !== 'available' ? 'muted' : ''}`}>{dog.status === 'available' ? 'Available for adoption' : dog.status}</span>
       <button className={`save-button ${saved ? 'saved' : ''}`} aria-label={`${saved ? 'Unsave' : 'Save'} ${dog.name}`} aria-pressed={saved} disabled={saving} onClick={async () => { setSaving(true); await favorite(dog.id); setSaving(false); }}><Heart size={19} fill={saved ? 'currentColor' : 'none'}/></button>
     </div>
     <div className="dog-info"><div className="dog-title"><button onClick={() => onOpen(dog.id)}>{dog.name}</button><span>{dog.sex === 'Female' ? '♀' : '♂'}</span></div>
