@@ -99,6 +99,10 @@ export async function createApp({ database = process.env.DATABASE_URL, uploads =
     const conversation = (await services.thread(id(req.params.id),req.user));
     res.json({ messages: (await repo.all('SELECT m.*,u.name AS sender_name FROM messages m JOIN users u ON u.id=m.sender_id WHERE conversation_id=? ORDER BY m.id',conversation.id)) });
   });
+  app.post('/api/conversations/:id/read',requireAuth,async (req,res) => {
+    await services.markConversationRead(id(req.params.id),req.user,id(req.body.message_id));
+    res.json({ok:true});
+  });
   app.post('/api/conversations/:id/messages',requireAuth,async (req,res) => {
     const conversation = (await services.thread(id(req.params.id),req.user));
     const body = text(req.body.body,'Message',1,2000);

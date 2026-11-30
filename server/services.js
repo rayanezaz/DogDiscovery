@@ -120,14 +120,25 @@ export function createServices(repo) {
         return conversation;
       });
     },
+    async markConversationRead(id, user, messageId) {
+      await thread(id,user);
+      const message = await repo.get('SELECT id FROM messages WHERE conversation_id=? AND id=?',id,messageId);
+      if (!message) throw new HttpError(400, 'Choose a message from this conversation.');
+      await repo.run(`INSERT INTO conversation_reads(conversation_id,user_id,last_read_message_id) VALUES (?,?,?)
+        ON CONFLICT (conversation_id,user_id) DO UPDATE SET last_read_message_id=GREATEST(conversation_reads.last_read_message_id,EXCLUDED.last_read_message_id)`,id,user.id,messageId);
+    },
     async conversations(user) {
       return (await repo.all(`SELECT c.id,c.dog_id,d.name AS dog_name,
         CASE WHEN d.owner_id=? THEN member.name ELSE owner.name END AS participant,
         (SELECT url FROM dog_images WHERE dog_id=d.id ORDER BY position LIMIT 1) AS image,
         (SELECT body FROM messages WHERE conversation_id=c.id ORDER BY id DESC LIMIT 1) AS last_message,
-        (SELECT MAX(id) FROM messages WHERE conversation_id=c.id) AS last_id
+        (SELECT MAX(id) FROM messages WHERE conversation_id=c.id) AS last_id,
+        (SELECT created_at FROM messages WHERE conversation_id=c.id ORDER BY id DESC LIMIT 1) AS last_message_at,
+        (SELECT sender_id FROM messages WHERE conversation_id=c.id ORDER BY id DESC LIMIT 1) AS last_sender_id,
+        (SELECT count(*) FROM messages m WHERE m.conversation_id=c.id AND m.sender_id<>?
+          AND m.id>COALESCE((SELECT last_read_message_id FROM conversation_reads WHERE conversation_id=c.id AND user_id=?),0)) AS unread_count
         FROM conversations c JOIN dogs d ON d.id=c.dog_id JOIN users member ON member.id=c.member_id
-        JOIN users owner ON owner.id=d.owner_id WHERE c.member_id=? OR d.owner_id=? ORDER BY last_id DESC`,user.id,user.id,user.id));
+        JOIN users owner ON owner.id=d.owner_id WHERE c.member_id=? OR d.owner_id=? ORDER BY last_id DESC NULLS LAST,c.id DESC`,user.id,user.id,user.id,user.id,user.id));
     },
   };
 }

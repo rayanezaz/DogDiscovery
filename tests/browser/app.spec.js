@@ -63,7 +63,9 @@ test('adopter saves, applies, messages; rescue replies and accepts the adoption'
   const context=await browser.newContext();const owner=await context.newPage();
   await owner.goto('http://127.0.0.1:3100');await signIn(owner,'rescue@dogdiscovery.demo');
   await owner.getByRole('link',{name:'Messages',exact:true}).click();
+  await expect(owner.locator('.conversation-list .unread-badge').first()).toBeVisible();
   await owner.locator('.conversation-list a').first().click();
+  await expect(owner.locator('.conversation-list .unread-badge')).toHaveCount(0);
   await owner.getByLabel('Your message').fill('Yes, Maple loves a long walk and a nap afterward.');
   await owner.getByRole('button',{name:'Send message',exact:true}).click();
   await expect(page.locator('.message-feed')).toContainText('Maple loves a long walk',{timeout:12000});
@@ -142,4 +144,29 @@ test('confirmation and cancelled OAuth show useful recovery states',async({page}
   await page.goto('/api/auth/callback?error=access_denied');
   await expect(page.locator('.toast')).toContainText('Sign-in was cancelled');
   await expect(page.getByRole('button',{name:'Continue with Google'})).toBeVisible();
+});
+
+test('message previews and drafts survive thread switches and automatic refresh',async({page},testInfo)=>{
+  await page.goto('/');await signIn(page);
+  const response=await page.request.get('/api/dogs');const {dogs}=await response.json();
+  const threads=[];
+  for(const dog of dogs.slice(0,2)) {
+    const r=await page.request.post('/api/conversations',{data:{dog_id:dog.id,body:`Question about ${dog.name}`}});
+    expect(r.ok()).toBeTruthy();threads.push((await r.json()).conversation.id);
+  }
+  await page.goto(`/#/messages/${threads[0]}`);
+  await expect(page.locator('.message-feed')).toContainText('Question about');
+  await page.getByLabel('Your message').fill('My unsent question');
+  await page.locator(`.conversation-list a[href="#/messages/${threads[1]}"]`).click();
+  await expect(page.getByLabel('Your message')).toHaveValue('');
+  await page.getByLabel('Your message').fill('Another draft');
+  await page.locator(`.conversation-list a[href="#/messages/${threads[0]}"]`).click();
+  await expect(page.getByLabel('Your message')).toHaveValue('My unsent question');
+  await expect(page.locator('.conversation-list').getByText(/^You: Question about/).first()).toBeVisible();
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await page.screenshot({path:testInfo.outputPath('messages-mobile.png'),fullPage:true});
+  await page.getByRole('button',{name:'Send message',exact:true}).click();
+  await expect(page.locator('.message-feed')).toContainText('My unsent question');
+  await expect(page.getByLabel('Your message')).toHaveValue('');
 });

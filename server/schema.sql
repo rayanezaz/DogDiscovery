@@ -49,6 +49,13 @@ CREATE TABLE IF NOT EXISTS messages (
   sender_id INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'UTC')
 );
+CREATE TABLE IF NOT EXISTS conversation_reads (
+  conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  last_read_message_id INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(conversation_id,user_id)
+);
+ALTER TABLE conversation_reads ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS dogs_owner ON dogs(owner_id);
 CREATE INDEX IF NOT EXISTS dogs_status ON dogs(status);
 CREATE INDEX IF NOT EXISTS adoption_applicant ON adoptions(applicant_id);

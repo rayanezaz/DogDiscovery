@@ -144,3 +144,17 @@ button:focus-visible,a:focus-visible{outline:3px solid #476635;outline-offset:3p
 .application-introduction summary:focus-visible{outline:3px solid #476635;outline-offset:3px}
 @media(max-width:850px){.adoption-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.adoption-summary{gap:10px}.adoption-summary>div{padding:14px}.adoption-summary strong{font-size:26px}.adoption-summary span{font-size:13px}.adoption-views button{flex:1}.adoption-filters{gap:8px}}
+
+.unread-badge,.site-header nav b.unread-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:22px;padding:2px 6px;border-radius:20px;background:#304d3c;color:#fff;font-size:12px;font-weight:700;flex-shrink:0}
+.conversation-list>a.unread{background:#eef3e5}.conversation-list>a.unread p{color:#304d3c;font-weight:600}
+.conversation-list>a.active{background:#e4edda;border-left-color:#476635}
+.conversation-preview{flex:1}.conversation-preview-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.conversation-preview-title strong{min-width:0}.conversation-list time{font-size:11px;color:var(--muted);line-height:1.5}
+.message-sync-error{padding:12px 16px;background:#fff3e6;border:1px solid #dec4a7;border-radius:7px;color:#694a2d;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;line-height:1.6;margin-top:12px}
+.conversation .message-sync-error{margin:8px;border-radius:5px}.message-sync-error .text-link{flex-shrink:0}
+.message-input{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.message-input textarea{width:100%}.message-input>span{font-size:11px;line-height:1.5;color:var(--muted)}
+.message-compose{align-items:flex-start}.message-compose .button{margin-top:4px}
+.new-replies{align-self:center;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;background:#e4edda;border:1px solid #a6b49b;border-radius:22px;margin:8px;font-size:13px}
+.conversation-empty{font-size:14px;line-height:1.7;color:var(--muted);text-align:center;margin:auto}
+.conversation>.loading{flex:1}.message-feed{overflow-anchor:none}
+@media(max-width:640px){.message-sync-error{flex-wrap:wrap}.conversation-list time{font-size:12px}}

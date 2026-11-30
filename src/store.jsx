@@ -3,6 +3,9 @@ import { api } from './api';
 const Context = createContext(null);
 export function Store({ children }) {
   const [user,setUser] = useState(null);
+  const [inbox,setInbox] = useState({conversations:[],loading:true,error:''});
+  const [inboxVersion,setInboxVersion] = useState(0);
+  const refreshInbox = useCallback(()=>setInboxVersion(x=>x+1),[]);
   const [ready,setReady] = useState(false);
   const [favorites,setFavorites] = useState([]);
   const [version,setVersion] = useState(0);
@@ -31,6 +34,20 @@ export function Store({ children }) {
     return()=>{active=false;document.removeEventListener('visibilitychange',onVisible);};
   },[notify]);
   useEffect(() => { let active = true; if (!user) { setFavorites([]); return; } api('/favorites').then(x => { if (active) setFavorites(x.favorites); }).catch(e => notify(e.message,true)); return () => { active = false; }; },[user,version,notify]);
+  useEffect(()=>{
+    let active=true, running=false;
+    if(!user){setInbox({conversations:[],loading:false,error:''});return;}
+    async function load(){
+      if(running || document.visibilityState!=='visible')return;
+      running=true;
+      try {const data=await api('/conversations');if(active)setInbox({userId:user.id,conversations:data.conversations,loading:false,error:''});}
+      catch(e){if(active)setInbox(prev=>({...prev,userId:user.id,conversations:prev.userId===user.id?prev.conversations:[],loading:false,error:'Messages could not update. Check your connection and try again.'}));}
+      finally {running=false;}
+    }
+    load();const timer=setInterval(load,5000);
+    document.addEventListener('visibilitychange',load);window.addEventListener('online',load);
+    return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',load);window.removeEventListener('online',load);};
+  },[user?.id,inboxVersion]);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null),4500); return () => clearTimeout(timer); },[toast]);
   const authenticate = user => { setUser(user); setAuthOpen(false); refresh(); };
   const requireUser = () => { if (user) return true; setAuthOpen(true); return false; };
@@ -45,7 +62,7 @@ export function Store({ children }) {
     } catch (e) { notify(e.message,true); }
   }
   async function signOut() { try { await api('/auth/logout',{ method:'POST' }); setUser(null); refresh(); location.hash = '/'; notify('You have been signed out.'); } catch(e) { notify(e.message,true); } }
-  return <Context.Provider value={{ user,setUser,ready,favorites,favorite,version,refresh,authOpen,setAuthOpen,authenticate,requireUser,notify,signOut }}>
+  return <Context.Provider value={{ user,setUser,ready,inbox:inbox.userId===user?.id?inbox:{conversations:[],loading:Boolean(user),error:inbox.error},refreshInbox,unreadMessages:(inbox.userId===user?.id?inbox.conversations:[]).reduce((sum,c)=>sum+c.unread_count,0),favorites,favorite,version,refresh,authOpen,setAuthOpen,authenticate,requireUser,notify,signOut }}>
     {children}{toast && <div role="status" className={`toast ${toast.error ? 'error' : ''}`}>{toast.message}<button onClick={() => setToast(null)} aria-label="Dismiss notification">×</button></div>}
   </Context.Provider>;
 }
