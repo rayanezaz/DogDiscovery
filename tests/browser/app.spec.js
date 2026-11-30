@@ -187,3 +187,28 @@ test('adoptions has its own navigation and routes while account shows profile se
   await expect(page.getByRole('link',{name:'Adoptions',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+test('outages show recovery controls and preserve search filters and form input',async({page})=>{
+  await page.goto('/');await signIn(page);
+  await page.route('**/api/dogs?*',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Service unavailable'})}));
+  await page.getByLabel('Search dogs').fill('Archie');
+  await expect(page.getByText('We couldn’t load the dogs.')).toBeVisible();
+  await expect(page.getByText('Listings are temporarily unavailable')).toBeVisible();
+  await page.unroute('**/api/dogs?*');
+  await page.getByRole('button',{name:'Try again',exact:true}).click();
+  await expect(page.locator('.dog-card')).toHaveCount(1);
+  await expect(page.getByLabel('Search dogs')).toHaveValue('Archie');
+  await page.route('**/api/adoptions',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));
+  await page.getByRole('link',{name:'Adoptions',exact:true}).click();
+  await expect(page.getByText('We couldn’t load your dashboard.')).toBeVisible();
+  await expect(page.getByText('A new beginning starts with a story.',{exact:true})).toHaveCount(0);
+  await page.unroute('**/api/adoptions');
+  await page.getByRole('button',{name:'Try again',exact:true}).click();
+  await expect(page.getByRole('button',{name:'List a dog',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'My account'}).click();
+  await page.getByLabel('Your story').fill('Keep this draft during an outage.');
+  await page.route('**/api/profile',route=>route.fulfill({status:502,contentType:'text/html',body:'<h1>Bad gateway</h1>'}));
+  await page.getByRole('button',{name:'Save profile'}).click();
+  await expect(page.getByRole('alert')).toContainText('We couldn’t confirm whether it was saved');
+  await expect(page.getByLabel('Your story')).toHaveValue('Keep this draft during an outage.');
+});

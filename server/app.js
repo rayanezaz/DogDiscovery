@@ -1,4 +1,5 @@
 import express from 'express';
+import { isUnavailable } from './availability.js';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
@@ -46,7 +47,7 @@ export async function createApp({ database = process.env.DATABASE_URL, uploads =
   const authLimit = rateLimit({ windowMs: 15 * 60000, limit: 40, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many attempts. Try again in 15 minutes.' } });
   const writeLimit = rateLimit({ windowMs: 60000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Please slow down and try again shortly.' } });
   app.use('/api', (req,res,next) => ['GET','HEAD'].includes(req.method) ? next() : writeLimit(req,res,next));
-  app.get('/api/health', async (req,res) => res.json({ status: 'ok' }));
+  app.get('/api/health', async (req,res) => { await repo.get('SELECT 1 AS ready');res.json({ status: 'ok' }); });
   registerAuthRoutes(app,repo,authConfig,authLimit);
   app.patch('/api/profile',requireAuth,async (req,res) => {
     const name = text(req.body.name,'Name',2,80);
@@ -112,7 +113,8 @@ export async function createApp({ database = process.env.DATABASE_URL, uploads =
   app.use('/api',async (req,res) => res.status(404).json({ error: 'Endpoint not found.' }));
   app.use((err,req,res,next) => {
     if (err instanceof multer.MulterError) return res.status(400).json({ error: 'Upload one image, up to 5 MB.' });
-    const status = err.status || 500;
+    const status = isUnavailable(err) ? 503 : err.status || 500;
+    if(status===503){res.set('Retry-After','15');return res.status(503).json({error:'We’re having trouble connecting to our service. Please try again shortly.'});}
     if (status === 500) console.error('API request failed:', err.code || err.name);
     res.status(status).json({ error: status === 500 ? 'Something went wrong. Please try again.' : err.message });
   });

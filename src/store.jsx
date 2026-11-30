@@ -6,6 +6,9 @@ export function Store({ children }) {
   const [inbox,setInbox] = useState({conversations:[],loading:true,error:''});
   const [inboxVersion,setInboxVersion] = useState(0);
   const refreshInbox = useCallback(()=>setInboxVersion(x=>x+1),[]);
+  const [sessionError,setSessionError]=useState('');
+  const [sessionAttempt,setSessionAttempt]=useState(0);
+  const retrySession=useCallback(()=>setSessionAttempt(x=>x+1),[]);
   const [ready,setReady] = useState(false);
   const [favorites,setFavorites] = useState([]);
   const [version,setVersion] = useState(0);
@@ -27,12 +30,12 @@ export function Store({ children }) {
         notify(message,true);setAuthOpen(true);
       } else notify('You’re signed in. Welcome to Dog Discovery!');
     }
-    const load=()=>api('/auth/me').then(x=>{if(active)setUser(x.user);}).catch(e=>{if(active)notify(e.message,true);}).finally(()=>{if(active)setReady(true);});
+    const load=()=>api('/auth/me').then(x=>{if(active){setUser(x.user);setSessionError('');}}).catch(e=>{if(active)setSessionError(e.message);}).finally(()=>{if(active)setReady(true);});
     load();
     const onVisible=()=>{if(document.visibilityState==='visible')load();};
     document.addEventListener('visibilitychange',onVisible);
     return()=>{active=false;document.removeEventListener('visibilitychange',onVisible);};
-  },[notify]);
+  },[notify,sessionAttempt]);
   useEffect(() => { let active = true; if (!user) { setFavorites([]); return; } api('/favorites').then(x => { if (active) setFavorites(x.favorites); }).catch(e => notify(e.message,true)); return () => { active = false; }; },[user,version,notify]);
   useEffect(()=>{
     let active=true, running=false;
@@ -62,7 +65,7 @@ export function Store({ children }) {
     } catch (e) { notify(e.message,true); }
   }
   async function signOut() { try { await api('/auth/logout',{ method:'POST' }); setUser(null); refresh(); location.hash = '/'; notify('You have been signed out.'); } catch(e) { notify(e.message,true); } }
-  return <Context.Provider value={{ user,setUser,ready,inbox:inbox.userId===user?.id?inbox:{conversations:[],loading:Boolean(user),error:inbox.error},refreshInbox,unreadMessages:(inbox.userId===user?.id?inbox.conversations:[]).reduce((sum,c)=>sum+c.unread_count,0),favorites,favorite,version,refresh,authOpen,setAuthOpen,authenticate,requireUser,notify,signOut }}>
+  return <Context.Provider value={{ user,setUser,ready,sessionError,retrySession,inbox:inbox.userId===user?.id?inbox:{conversations:[],loading:Boolean(user),error:inbox.error},refreshInbox,unreadMessages:(inbox.userId===user?.id?inbox.conversations:[]).reduce((sum,c)=>sum+c.unread_count,0),favorites,favorite,version,refresh,authOpen,setAuthOpen,authenticate,requireUser,notify,signOut }}>
     {children}{toast && <div role="status" className={`toast ${toast.error ? 'error' : ''}`}>{toast.message}<button onClick={() => setToast(null)} aria-label="Dismiss notification">×</button></div>}
   </Context.Provider>;
 }

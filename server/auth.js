@@ -67,6 +67,7 @@ export function sessionMiddleware(repo,config) {
     if(Object.keys(jar).some(name=>name.startsWith('dd-supabase-session') && !name.includes('code-verifier'))) {
       const {data,error}=await req.supabase.auth.getUser();
       if(error && (error.status >= 500 || error.name==='AuthRetryableFetchError')) throw new HttpError(503,'Sign-in is temporarily unavailable. Please try again.');
+      if(error && (error.status>=500 || error.name==='AuthRetryableFetchError')) throw new HttpError(503,'Sign-in is temporarily unavailable. Please try again shortly.');
       if(!error && data.user) {
         req.authUser=data.user;
         req.user=await ensureProfile(repo,data.user);

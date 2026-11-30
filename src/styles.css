@@ -170,3 +170,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #476635;outline-offset:3p
   .menu-toggle{display:flex;order:3}.site-header nav{display:none;position:absolute;left:0;right:0;top:78px;margin:0;padding:16px 30px;background:#fafbf6;box-shadow:0 12px 15px #2c422019;z-index:10;border-bottom:1px solid var(--line)}
   .site-header nav.open{display:flex;flex-wrap:wrap;gap:12px 24px}.site-header nav a,.site-header nav button{display:flex;font-size:14px}
 }
+
+.connection-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px;background:#fff3e6;color:#694a2d;border-bottom:1px solid #dec4a7;font-size:14px;line-height:1.7}
+.connection-banner .text-link{flex-shrink:0}
+@media(max-width:640px){.connection-banner{flex-direction:column;align-items:flex-start;gap:4px}}
